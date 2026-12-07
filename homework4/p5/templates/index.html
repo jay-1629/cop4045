@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if search_page %}Search | {% endif %}Comment Board</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="page-shell">
+        <header class="topbar">
+            <a class="wordmark" href="{{ url_for('index') }}" aria-label="Comment Board home">
+                <span class="mark" aria-hidden="true">C</span>
+                <span>COMMONPLACE</span>
+            </a>
+            <span class="topbar-note">COMMUNITY BOARD <span class="status-dot"></span> OPEN</span>
+        </header>
+
+        <main>
+            <section class="intro" aria-labelledby="page-title">
+                <p class="eyebrow">A PLACE FOR YOUR THOUGHTS</p>
+                <h1 id="page-title">The conversation<span>.</span></h1>
+                <p class="intro-copy">Small notes, ideas, and replies from the community.</p>
+            </section>
+
+            <div class="board-layout">
+                <aside class="compose-panel">
+                    <div class="panel-heading">
+                        <span class="step-number">01</span>
+                        <h2>Leave a note</h2>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            <ul class="notices" aria-live="polite">
+                                {% for category, message in messages %}
+                                    <li class="notice notice-{{ category }}">{{ message }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    {% endwith %}
+
+                    <form action="{{ url_for('add_comment') }}" method="post">
+                        <label for="author">Your name</label>
+                        <input id="author" name="author" type="text" maxlength="60" autocomplete="name" placeholder="Name" required>
+
+                        <label for="body">Your comment</label>
+                        <textarea id="body" name="body" rows="5" maxlength="2000" placeholder="Write something worth sharing..." required></textarea>
+
+                        <button class="post-button" type="submit">Post comment <span aria-hidden="true">↗</span></button>
+                    </form>
+                    <p class="form-footnote">Up to 2,000 characters</p>
+                </aside>
+
+                <section class="feed" aria-labelledby="feed-title">
+                    <div class="feed-heading">
+                        <div>
+                            <p class="eyebrow">{% if search_page %}CONVERSATION SEARCH{% else %}COMMUNITY NOTES{% endif %}</p>
+                            <h2 id="feed-title">{% if search_page %}Search results{% else %}Latest thoughts{% endif %}</h2>
+                        </div>
+                        <span class="note-count">{{ comments|length }} <span>shown</span></span>
+                    </div>
+
+                    <form class="search-form" action="{{ url_for('search') }}" method="get" role="search">
+                        <label class="visually-hidden" for="search">Search comments</label>
+                        <span class="search-icon" aria-hidden="true">⌕</span>
+                        <input id="search" type="search" name="q" value="{{ query }}" placeholder="Search the conversation">
+                        <button type="submit">Search</button>
+                        {% if query %}<a class="clear-search" href="{{ url_for('search') }}">Clear</a>{% endif %}
+                    </form>
+
+                    {% if comments %}
+                        <ol class="comment-list">
+                            {% for comment in comments %}
+                                <li class="comment">
+                                    <div class="comment-marker" aria-hidden="true">{{ comment.author[0]|upper }}</div>
+                                    <div class="comment-content">
+                                        <div class="comment-meta">
+                                            <h3>{{ comment.author }}</h3>
+                                            <time datetime="{{ comment.created_at }}">{{ comment.created_at|replace('T', ' ')|replace('Z', ' UTC') }}</time>
+                                        </div>
+                                        <p>{% for text, is_hashtag in comment.body_parts %}{% if is_hashtag %}<span class="hashtag">{{ text }}</span>{% else %}{{ text }}{% endif %}{% endfor %}</p>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    {% elif search_page and not query %}
+                        <div class="empty-state">
+                            <span class="empty-mark" aria-hidden="true">⌕</span>
+                            <h3>Search the conversation</h3>
+                            <p>Enter a name or phrase above to find a note.</p>
+                        </div>
+                    {% elif query %}
+                        <div class="empty-state">
+                            <span class="empty-mark" aria-hidden="true">?</span>
+                            <h3>No matching notes</h3>
+                            <p>Try another search term.</p>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <span class="empty-mark" aria-hidden="true">+</span>
+                            <h3>The first note is yours</h3>
+                            <p>Start the conversation on the left.</p>
+                        </div>
+                    {% endif %}
+                </section>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <span>COMMONPLACE <span class="footer-dot">/</span> COMMUNITY BOARD</span>
+            <span>NOTES THAT STAY</span>
+        </footer>
+    </div>
+</body>
+</html>
